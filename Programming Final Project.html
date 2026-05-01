@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Baseball Trivia</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --team-color: #1e5a22;
+      --team-accent: #9dd3a1;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #2f7d32 0%, #1e5a22 100%);
+      color: #0f1b10;
+    }
+
+    .app {
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      text-align: center;
+      color: #ffffff;
+    }
+
+    .team-logo {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      margin-top: 6px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 6px;
+      border: 2px solid #ffffff;
+    }
+
+    .view {
+      display: none;
+      width: min(760px, 100%);
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 16px;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    #game-view {
+      border: 2px solid var(--team-color);
+      background:
+        linear-gradient(140deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.82)),
+        radial-gradient(circle at top right, var(--team-accent), transparent 55%);
+    }
+
+    .stadium-scene {
+      position: relative;
+      min-height: 560px;
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 24px;
+      background: linear-gradient(180deg, #7fb7f3 0 52%, #49a14f 53% 100%);
+    }
+
+    .stadium-sky {
+      position: absolute;
+      inset: 0 0 48% 0;
+      background: linear-gradient(180deg, #89baf0 0%, #c8e2ff 100%);
+      animation: skyPulse 8s ease-in-out infinite;
+      z-index: 1;
+    }
+
+    .light-pole {
+      position: absolute;
+      top: 16%;
+      width: 10px;
+      height: 245px;
+      background: #f7f7f7;
+      z-index: 2;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    .light-pole::before {
+      content: "";
+      position: absolute;
+      left: -26px;
+      top: -16px;
+      width: 62px;
+      height: 14px;
+      background: repeating-linear-gradient(
+        90deg,
+        #fff7bf 0 4px,
+        #ffe17b 4px 7px
+      );
+      border-radius: 2px;
+      animation: lightScan 3.2s linear infinite;
+    }
+
+    .pole-left {
+      left: 18%;
+    }
+
+    .pole-right {
+      right: 18%;
+    }
+
+    .stadium-stands {
+      position: absolute;
+      inset: 54% 0 18% 0;
+      background:
+        repeating-linear-gradient(
+          180deg,
+          #56ad5f 0 12px,
+          #4a9c53 12px 24px
+        );
+      border-top: 3px solid #7acb82;
+      z-index: 2;
+      animation: crowdShimmer 2.5s linear infinite;
+    }
+
+    .support-pole {
+      position: absolute;
+      bottom: 26%;
+      width: 8px;
+      height: 210px;
+      background: #f0f2f4;
+      z-index: 3;
+      opacity: 0.95;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    .sp-1 { left: 14%; }
+    .sp-2 { left: 28%; }
+    .sp-3 { right: 28%; }
+    .sp-4 { right: 14%; }
+
+    .fence {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 71%;
+      height: 95px;
+      z-index: 5;
+      background:
+        linear-gradient(45deg, rgba(230, 238, 245, 0.48) 12%, transparent 12%, transparent 38%, rgba(230, 238, 245, 0.48) 38%, rgba(230, 238, 245, 0.48) 62%, transparent 62%, transparent 88%, rgba(230, 238, 245, 0.48) 88%) 0 0 / 14px 14px,
+        linear-gradient(-45deg, rgba(209, 220, 230, 0.48) 12%, transparent 12%, transparent 38%, rgba(209, 220, 230, 0.48) 38%, rgba(209, 220, 230, 0.48) 62%, transparent 62%, transparent 88%, rgba(209, 220, 230, 0.48) 88%) 0 0 / 14px 14px,
+        linear-gradient(180deg, rgba(25, 34, 41, 0.28), rgba(14, 20, 25, 0.54));
+      border-top: 2px solid rgba(233, 242, 249, 0.78);
+      border-bottom: 2px solid rgba(194, 210, 224, 0.62);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.08),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.24);
+    }
+
+    .fence::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(200, 213, 224, 0.75) 0 2px,
+        transparent 2px 120px
+      );
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .fence::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent 20%, transparent 80%, rgba(255, 255, 255, 0.12));
+      pointer-events: none;
+    }
+
+    .fence-pipe {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(71% - 8px);
+      height: 10px;
+      z-index: 6;
+      background: linear-gradient(180deg, #ffd54f, #e4b839);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 0 7px rgba(255, 213, 79, 0.4);
+    }
+
+    .scoreboard-shell {
+      position: relative;
+      z-index: 4;
+      margin: 36px auto 0;
+      width: min(100%, 500px);
+      background: linear-gradient(180deg, #131a21 0%, #0a0f14 100%);
+      border: 8px solid #263746;
+      border-radius: 14px 14px 6px 6px;
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
+      padding: 14px 14px 18px;
+      animation: boardGlow 4s ease-in-out infinite;
+    }
+
+    .scoreboard-flag {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: -92px;
+      width: 120px;
+      height: 70px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .flag-pole {
+      position: absolute;
+      left: 12px;
+      top: 0;
+      width: 4px;
+      height: 72px;
+      background: linear-gradient(180deg, #e8edf2, #b8c2cb);
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    .flag-cloth {
+      position: absolute;
+      left: 16px;
+      top: 6px;
+      width: 92px;
+      height: 52px;
+      border-radius: 0 3px 3px 0;
+      background:
+        repeating-linear-gradient(
+          180deg,
+          #b22234 0 4px,
+          #ffffff 4px 8px
+        );
+      transform-origin: left center;
+      animation: flagWave 1.9s ease-in-out infinite;
+      overflow: hidden;
+      box-shadow: inset -4px 0 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .flag-cloth::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 38px;
+      height: 28px;
+      background: #3c3b6e;
+    }
+
+    .flag-cloth::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.07) 0 6px,
+        rgba(0, 0, 0, 0.04) 6px 12px
+      );
+      opacity: 0.55;
+    }
+
+    .scoreboard-shell::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: -34px;
+      width: 210px;
+      height: 36px;
+      background: linear-gradient(180deg, #2e404d, #1b2730);
+      border-radius: 50% 50% 0 0;
+      border: 4px solid #263746;
+      border-bottom: 0;
+    }
+
+    .scoreboard-title {
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+      color: #ffd85f;
+      text-shadow: 0 0 8px rgba(255, 216, 95, 0.65);
+    }
+
+    .scoreboard-grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-family: "Courier New", monospace;
+    }
+
+    .scoreboard-grid th,
+    .scoreboard-grid td {
+      border: 1px solid #374957;
+      padding: 5px 4px;
+      text-align: center;
+    }
+
+    .scoreboard-grid th {
+      background: #172029;
+      color: #98cbff;
+      font-size: 0.72rem;
+      letter-spacing: 0.8px;
+    }
+
+    .scoreboard-grid td {
+      background: #060b10;
+      color: #ff5e43;
+      font-weight: bold;
+      font-size: 0.86rem;
+      text-shadow: 0 0 6px rgba(255, 94, 67, 0.58);
+    }
+
+    .menu-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      width: min(100%, 320px);
+      margin: 0 auto;
+    }
+
+    .menu-btn {
+      background: linear-gradient(180deg, #2f4658, #1e2f3d);
+      border: 1px solid #5f7b93;
+      color: #f0f6ff;
+      font-weight: bold;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-family: "Trebuchet MS", Arial, sans-serif;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .menu-btn:hover {
+      filter: brightness(1.15);
+    }
+
+    @keyframes lightScan {
+      0% {
+        opacity: 0.65;
+      }
+      50% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0.65;
+      }
+    }
+
+    @keyframes skyPulse {
+      0% {
+        filter: brightness(1);
+      }
+      50% {
+        filter: brightness(1.07);
+      }
+      100% {
+        filter: brightness(1);
+      }
+    }
+
+    @keyframes boardGlow {
+      0% {
+        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
+      }
+      50% {
+        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5), 0 0 14px rgba(255, 217, 99, 0.25);
+      }
+      100% {
+        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    @keyframes crowdShimmer {
+      0% {
+        filter: brightness(1);
+      }
+      50% {
+        filter: brightness(1.07);
+      }
+      100% {
+        filter: brightness(1);
+      }
+    }
+
+    @keyframes flagWave {
+      0% {
+        transform: perspective(200px) rotateY(0deg) skewY(0deg);
+      }
+      25% {
+        transform: perspective(200px) rotateY(-8deg) skewY(1.2deg);
+      }
+      50% {
+        transform: perspective(200px) rotateY(4deg) skewY(-1deg);
+      }
+      75% {
+        transform: perspective(200px) rotateY(-6deg) skewY(0.8deg);
+      }
+      100% {
+        transform: perspective(200px) rotateY(0deg) skewY(0deg);
+      }
+    }
+
+    form {
+      display: grid;
+      gap: 10px;
+    }
+
+    input {
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #9a9a9a;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      background: var(--team-color);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    button:hover {
+      filter: brightness(0.85);
+    }
+
+    #score-list {
+      padding-left: 20px;
+    }
+
+    #theme-note,
+    #game-status,
+    #feedback,
+    #hint-text,
+    #game-view h2,
+    #game-view h3 {
+      color: var(--team-color);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(160px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .hud p {
+      margin: 0;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--team-color);
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--team-color);
+      font-weight: bold;
+    }
+
+    .bonus-player-image {
+      width: 170px;
+      max-width: 100%;
+      height: 170px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid var(--team-color);
+      margin: 8px auto 12px;
+      background: #f4f6f8;
+    }
+
+    .bonus-player-image.hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>2026 MLB Trivia</h1>
+      <p>Select an option to begin</p>
+      <img id="team-logo-top" class="team-logo hidden" alt="Selected team logo">
+    </header>
+
+    <section id="menu-view" class="view active">
+      <div class="stadium-scene">
+        <div class="stadium-sky"></div>
+        <div class="light-pole pole-left"></div>
+        <div class="light-pole pole-right"></div>
+        <div class="support-pole sp-1"></div>
+        <div class="support-pole sp-2"></div>
+        <div class="support-pole sp-3"></div>
+        <div class="support-pole sp-4"></div>
+        <div class="stadium-stands"></div>
+        <div class="fence"></div>
+        <div class="fence-pipe"></div>
+
+        <div class="scoreboard-shell">
+        <div class="scoreboard-flag" aria-hidden="true">
+          <span class="flag-pole"></span>
+          <span class="flag-cloth"></span>
+        </div>
+        <div class="scoreboard-title">MLB TRIVIA GAME</div>
+        <table class="scoreboard-grid" aria-label="Main menu scoreboard">
+          <thead>
+            <tr>
+              <th>TEAM</th>
+              <th>1</th>
+              <th>2</th>
+              <th>3</th>
+              <th>4</th>
+              <th>5</th>
+              <th>6</th>
+              <th>7</th>
+              <th>8</th>
+              <th>9</th>
+              <th>R</th>
+              <th>H</th>
+              <th>E</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>HOME</td>
+              <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+            </tr>
+            <tr>
+              <td>AWAY</td>
+              <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="menu-actions">
+          <button class="menu-btn" data-target="game-view" aria-label="Play game">Play Game</button>
+          <button class="menu-btn" data-target="scoreboard-view" aria-label="View leaderboard">Leaderboard</button>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-view" class="view">
+      <h2>Game</h2>
+      <p id="theme-note">Choose your team, then answer trivia questions.</p>
+
+      <form id="team-form">
+        <label for="player-name">Player Name</label>
+        <input id="player-name" name="playerName" type="text" placeholder="Your name" required>
+
+        <label for="favorite-team">Required: What is your favorite team?</label>
+        <input id="favorite-team" name="favoriteTeam" type="text" placeholder="Example: Yankees" required>
+
+        <div class="actions">
+          <button type="submit">Start Game</button>
+          <button type="button" data-target="menu-view">Back to Diamond</button>
+        </div>
+      </form>
+
+      <div id="trivia-panel" class="hidden">
+        <div class="hud">
+          <p id="team-badge"></p>
+          <p id="timer-display"></p>
+          <p id="strikes-display"></p>
+          <p id="hints-display"></p>
+        </div>
+        <p id="game-status"></p>
+        <h3 id="question-text"></h3>
+        <img id="bonus-player-image" class="bonus-player-image hidden" alt="Bonus player photo">
+        <form id="answer-form">
+          <label for="answer-input">Your Answer</label>
+          <input id="answer-input" type="text" required>
+          <div class="actions">
+            <button type="submit">Submit Answer</button>
+            <button id="hint-btn" type="button">Use Hint</button>
+          </div>
+        </form>
+        <p id="hint-text"></p>
+        <p id="feedback"></p>
+        <div class="actions">
+          <button id="override-btn" type="button" class="hidden">I was right</button>
+          <button id="continue-btn" type="button" class="hidden">Continue</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="instructions-view" class="view">
+      <h2>How To Play</h2>
+      <p id="instructions-summary"></p>
+      <ul>
+        <li>You will get baseball trivia questions focused on the 2026 MLB season.</li>
+        <li>Each question has a 30-second timer.</li>
+        <li>You have 3 strikes total. A wrong answer or timeout is a strike.</li>
+        <li>You can use up to 2 hints in one game.</li>
+        <li>After the 6 regular questions, you get a bonus photo question based on your favorite team.</li>
+        <li>If your answer is right but formatted wrong, use the "I was right" button.</li>
+      </ul>
+      <div class="actions">
+        <button id="start-trivia-btn" type="button">Start Trivia</button>
+        <button type="button" data-target="menu-view">Back to Diamond</button>
+      </div>
+    </section>
+
+    <section id="scoreboard-view" class="view">
+      <h2>Scoreboard</h2>
+      <ul id="score-list"></ul>
+      <div class="actions">
+        <button type="button" data-target="menu-view">Back to Diamond</button>
+      </div>
+    </section>
+
+    <section id="exit-view" class="view">
+      <h2>Exit</h2>
+      <p>Thanks for playing baseball trivia.</p>
+      <div class="actions">
+        <button type="button" data-target="menu-view">Return to Diamond</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "baseballTriviaScores";
+    const QUESTIONS_PER_GAME = 6;
+    const BONUS_QUESTIONS_PER_GAME = 1;
+    const MAX_STRIKES = 3;
+    const MAX_HINTS = 2;
+    const QUESTION_TIME_SECONDS = 30;
+    const FEEDBACK_PAUSE_MS = 900;
+
+    const TEAM_DETAILS = {
+      yankees: { color: "#1c2841", accent: "#c4ced4", logo: "NY", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/nyy.png" },
+      dodgers: { color: "#005a9c", accent: "#c4d8e2", logo: "LA", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/lad.png" },
+      cubs: { color: "#0e3386", accent: "#cc3433", logo: "C", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/chc.png" },
+      royals: { color: "#004687", accent: "#bd9b60", logo: "KC", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/kc.png" },
+      "blue jays": { color: "#134a8e", accent: "#1d2d5c", logo: "TOR", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/tor.png" },
+      phillies: { color: "#e81828", accent: "#284898", logo: "P", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/phi.png" },
+      "red sox": { color: "#bd3039", accent: "#0c2340", logo: "B", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/bos.png" },
+      cardinals: { color: "#c41e3a", accent: "#fedb00", logo: "STL", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/stl.png" },
+      angels: { color: "#ba0021", accent: "#862633", logo: "A", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/laa.png" },
+      reds: { color: "#c6011f", accent: "#000000", logo: "CIN", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/cin.png" },
+      athletics: { color: "#003831", accent: "#efb21e", logo: "A's", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/oak.png" },
+      mariners: { color: "#0a2351", accent: "#005c5c", logo: "SEA", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/sea.png" },
+      pirates: { color: "#fdb827", accent: "#27251f", logo: "PIT", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/pit.png" },
+      padres: { color: "#2f241d", accent: "#ffc425", logo: "SD", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/sd.png" },
+      giants: { color: "#fd5a1e", accent: "#27251f", logo: "SF", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/sf.png" },
+      orioles: { color: "#df4601", accent: "#000000", logo: "BAL", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/bal.png" },
+      tigers: { color: "#fa4616", accent: "#0c2340", logo: "DET", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/det.png" },
+      astros: { color: "#eb6e1f", accent: "#002d62", logo: "HOU", logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/hou.png" },
+    };
+
+    const TRIVIA_QUESTIONS = [
+      {
+        q: "Who is hosting the 2026 MLB All-Star Game?",
+        a: "Philadelphia Phillies",
+        format: "Answer format example: full team name with city (example style: City Name Team Name).",
+      },
+      {
+        q: "Which two teams open the 2026 MLB season on March 25?",
+        a: "Yankees and Giants",
+        format: "Answer format example: two team names joined by 'and' (example style: Team A and Team B).",
+      },
+      {
+        q: "What team signed Pete Alonso in the offseason?",
+        a: "Baltimore Orioles",
+        format: "Answer format example: full team name with city (example style: City Name Team Name).",
+      },
+      {
+        q: "Which city is hosting the Athletics for the 2026 season?",
+        a: "Sacramento",
+        format: "Answer format example: city name only (example style: Phoenix).",
+      },
+      {
+        q: "How many MLB teams play on Jackie Robinson Day in the 2026 season (April 15)?",
+        a: "30",
+        format: "Answer format example: number only (example style: 18).",
+      },
+      {
+        q: "Who was the National League MVP entering the 2026 MLB season?",
+        a: "Shohei Ohtani",
+        format: "Answer format example: first and last name only (example style: Alex Rivera).",
+      },
+      {
+        q: "Who won the American League Cy Young before the 2026 season?",
+        a: "Tarik Skubal",
+        format: "Answer format example: first and last name only (example style: Jordan Blake).",
+      },
+      {
+        q: "Who is the number one overall MLB prospect coming into the 2026 season?",
+        a: "Konnor Griffin",
+        format: "Answer format example: first and last name only (example style: Casey Morgan).",
+      },
+      {
+        q: "In what month does the 2026 MLB regular season begin?",
+        a: "March",
+        format: "Answer format example: month name only (example style: June).",
+      },
+      {
+        q: "What team is the reigning World Series champion coming into the 2026 season?",
+        a: "Los Angeles Dodgers",
+        format: "Answer format example: full team name with city (example style: City Name Team Name).",
+      },
+    ];
+
+    const TEAM_BONUS_PLAYERS = {
+      yankees: { name: "Aaron Judge", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/592450/headshot/67/current" },
+      dodgers: { name: "Shohei Ohtani", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/660271/headshot/67/current" },
+      cubs: { name: "Dansby Swanson", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/621020/headshot/67/current" },
+      royals: { name: "Bobby Witt Jr.", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/677951/headshot/67/current" },
+      "blue jays": { name: "Vladimir Guerrero Jr.", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/665489/headshot/67/current" },
+      phillies: { name: "Bryce Harper", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/547180/headshot/67/current" },
+      "red sox": { name: "Rafael Devers", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/646240/headshot/67/current" },
+      cardinals: { name: "Sonny Gray", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/543243/headshot/67/current" },
+      angels: { name: "Mike Trout", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/545361/headshot/67/current" },
+      reds: { name: "Elly De La Cruz", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/682829/headshot/67/current" },
+      athletics: { name: "Brent Rooker", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/667670/headshot/67/current" },
+      mariners: { name: "Julio Rodriguez", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/677594/headshot/67/current" },
+      pirates: { name: "Paul Skenes", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/694973/headshot/67/current" },
+      padres: { name: "Fernando Tatis Jr.", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/665487/headshot/67/current" },
+      giants: { name: "Logan Webb", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/657277/headshot/67/current" },
+      orioles: { name: "Gunnar Henderson", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/683002/headshot/67/current" },
+      tigers: { name: "Tarik Skubal", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/669373/headshot/67/current" },
+      astros: { name: "Jose Altuve", imageUrl: "https://img.mlbstatic.com/mlb-photos/image/upload/v1/people/514888/headshot/67/current" },
+    };
+
+    const views = document.querySelectorAll(".view");
+    const scoreList = document.getElementById("score-list");
+    const teamForm = document.getElementById("team-form");
+    const answerForm = document.getElementById("answer-form");
+    const triviaPanel = document.getElementById("trivia-panel");
+    const questionText = document.getElementById("question-text");
+    const bonusPlayerImage = document.getElementById("bonus-player-image");
+    const answerInput = document.getElementById("answer-input");
+    const feedback = document.getElementById("feedback");
+    const gameStatus = document.getElementById("game-status");
+    const hintText = document.getElementById("hint-text");
+    const hintBtn = document.getElementById("hint-btn");
+    const timerDisplay = document.getElementById("timer-display");
+    const strikesDisplay = document.getElementById("strikes-display");
+    const hintsDisplay = document.getElementById("hints-display");
+    const teamBadge = document.getElementById("team-badge");
+    const teamLogoTop = document.getElementById("team-logo-top");
+    const instructionsSummary = document.getElementById("instructions-summary");
+    const startTriviaBtn = document.getElementById("start-trivia-btn");
+    const overrideBtn = document.getElementById("override-btn");
+    const continueBtn = document.getElementById("continue-btn");
+
+    let activeQuestions = [];
+    let currentQuestionIndex = 0;
+    let currentScore = 0;
+    let currentPlayer = "";
+    let strikes = 0;
+    let hintsLeft = MAX_HINTS;
+    let timerSecondsLeft = QUESTION_TIME_SECONDS;
+    let timerId = null;
+    let feedbackPauseId = null;
+    let continueAction = null;
+    let selectedTeamKey = "";
+    let bonusQuestionActive = false;
+
+    function getScores() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveScores(scores) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
+    }
+
+    function renderScores() {
+      const scores = getScores().sort((a, b) => Number(b.score) - Number(a.score));
+      scoreList.innerHTML = "";
+
+      if (scores.length === 0) {
+        const item = document.createElement("li");
+        item.textContent = "No previous game scores yet.";
+        scoreList.appendChild(item);
+        return;
+      }
+
+      scores.forEach((entry) => {
+        const item = document.createElement("li");
+        item.textContent = `${entry.player} - ${entry.score}/${QUESTIONS_PER_GAME + BONUS_QUESTIONS_PER_GAME}`;
+        scoreList.appendChild(item);
+      });
+    }
+
+    function normalize(value) {
+      return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function randomQuestions(count) {
+      const shuffled = [...TRIVIA_QUESTIONS].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, count);
+    }
+
+    function normalizeTeamKey(teamName) {
+      const raw = teamName.trim().toLowerCase().replace(/\s+/g, " ");
+      if (raw === "a's" || raw === "as" || raw === "oakland athletics") return "athletics";
+      if (raw === "kc" || raw === "kansas city") return "royals";
+      if (raw === "sf" || raw === "san francisco") return "giants";
+      if (raw === "la dodgers") return "dodgers";
+      if (raw === "la angels") return "angels";
+      return raw;
+    }
+
+    function getBonusPlayerForTeam(teamKey) {
+      return TEAM_BONUS_PLAYERS[teamKey] || null;
+    }
+
+    function getTeamDetail(teamName) {
+      const normalizedTeam = teamName.trim().toLowerCase();
+      return (
+        TEAM_DETAILS[normalizedTeam] || {
+          color: "#1e5a22",
+          accent: "#9dd3a1",
+          logo: "MLB",
+          logoUrl: "https://a.espncdn.com/i/teamlogos/mlb/500/mlb.png",
+        }
+      );
+    }
+
+    function setTeamTheme(teamName) {
+      const detail = getTeamDetail(teamName);
+      document.documentElement.style.setProperty("--team-color", detail.color);
+      document.documentElement.style.setProperty("--team-accent", detail.accent);
+      teamBadge.textContent = `Team: ${teamName} (${detail.logo})`;
+      teamLogoTop.src = detail.logoUrl;
+      teamLogoTop.alt = `${teamName} logo`;
+      teamLogoTop.classList.remove("hidden");
+    }
+
+    function updateGameStatus() {
+      if (bonusQuestionActive) {
+        gameStatus.textContent = `Player: ${currentPlayer} | Score: ${currentScore}/${QUESTIONS_PER_GAME + BONUS_QUESTIONS_PER_GAME} | Bonus Question`;
+        timerDisplay.textContent = "Timer: Bonus Round";
+      } else {
+        gameStatus.textContent = `Player: ${currentPlayer} | Score: ${currentScore}/${QUESTIONS_PER_GAME + BONUS_QUESTIONS_PER_GAME} | Question ${currentQuestionIndex + 1}/${activeQuestions.length}`;
+        timerDisplay.textContent = `Timer: ${timerSecondsLeft}s`;
+      }
+      strikesDisplay.textContent = `Strikes: ${strikes}/${MAX_STRIKES}`;
+      hintsDisplay.textContent = `Hints Left: ${hintsLeft}`;
+    }
+
+    function clearTimer() {
+      if (timerId) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function clearFeedbackPause() {
+      if (feedbackPauseId) {
+        window.clearTimeout(feedbackPauseId);
+        feedbackPauseId = null;
+      }
+    }
+
+    function setAnswerControlsEnabled(enabled) {
+      answerInput.disabled = !enabled;
+      hintBtn.disabled = !enabled;
+    }
+
+    function hideContinueButton() {
+      continueBtn.classList.add("hidden");
+      continueBtn.disabled = true;
+    }
+
+    function hideOverrideButton() {
+      overrideBtn.classList.add("hidden");
+      overrideBtn.disabled = true;
+    }
+
+    function showOverrideButton() {
+      overrideBtn.classList.remove("hidden");
+      overrideBtn.disabled = false;
+    }
+
+    function waitForContinue(action) {
+      continueAction = action;
+      hideContinueButton();
+      setAnswerControlsEnabled(false);
+      clearFeedbackPause();
+      feedbackPauseId = window.setTimeout(() => {
+        continueBtn.classList.remove("hidden");
+        continueBtn.disabled = false;
+      }, FEEDBACK_PAUSE_MS);
+    }
+
+    function finishGame(reason) {
+      clearTimer();
+      setAnswerControlsEnabled(false);
+      feedback.textContent = reason;
+      const scores = getScores();
+      scores.push({ player: currentPlayer, score: currentScore, createdAt: Date.now() });
+      saveScores(scores);
+      renderScores();
+      waitForContinue(() => {
+        showView("scoreboard-view");
+      });
+    }
+
+    function handleStrike(reasonText) {
+      strikes += 1;
+      feedback.textContent = reasonText;
+      if (strikes >= MAX_STRIKES) {
+        finishGame("Strike three! Game over.");
+        return;
+      }
+
+      currentQuestionIndex += 1;
+      if (currentQuestionIndex >= activeQuestions.length) {
+        finishGame(`Round complete! Final score: ${currentScore}/${activeQuestions.length}`);
+        return;
+      }
+      waitForContinue(() => {
+        showQuestion();
+      });
+    }
+
+    function startQuestionTimer() {
+      clearTimer();
+      timerSecondsLeft = QUESTION_TIME_SECONDS;
+      updateGameStatus();
+      timerId = window.setInterval(() => {
+        timerSecondsLeft -= 1;
+        updateGameStatus();
+        if (timerSecondsLeft <= 0) {
+          clearTimer();
+          handleStrike("Time expired! That counts as a strike.");
+        }
+      }, 1000);
+    }
+
+    function showQuestion() {
+      const current = activeQuestions[currentQuestionIndex];
+      questionText.textContent = current.q;
+      answerInput.value = "";
+      answerInput.placeholder = getAnswerPlaceholder(current.format);
+      bonusPlayerImage.classList.add("hidden");
+      bonusPlayerImage.src = "";
+      hintText.textContent = "";
+      hideContinueButton();
+      hideOverrideButton();
+      setAnswerControlsEnabled(true);
+      hintBtn.classList.remove("hidden");
+      answerInput.focus();
+      startQuestionTimer();
+      updateGameStatus();
+    }
+
+    function startBonusQuestion() {
+      const bonusPlayer = getBonusPlayerForTeam(selectedTeamKey);
+      if (!bonusPlayer) {
+        finishGame(`Round complete! Final score: ${currentScore}/${QUESTIONS_PER_GAME + BONUS_QUESTIONS_PER_GAME}`);
+        return;
+      }
+
+      clearTimer();
+      bonusQuestionActive = true;
+      questionText.textContent = "Bonus Question: Name this current MLB player from your favorite team.";
+      bonusPlayerImage.onerror = () => {
+        bonusPlayerImage.onerror = null;
+        bonusPlayerImage.src = getTeamDetail(selectedTeamKey).logoUrl;
+      };
+      bonusPlayerImage.src = bonusPlayer.imageUrl;
+      bonusPlayerImage.alt = `${bonusPlayer.name} photo`;
+      bonusPlayerImage.classList.remove("hidden");
+      answerInput.value = "";
+      answerInput.placeholder = "Type first and last name";
+      hintText.textContent = "";
+      hideContinueButton();
+      hideOverrideButton();
+      setAnswerControlsEnabled(true);
+      hintBtn.classList.add("hidden");
+      timerDisplay.textContent = "Timer: Bonus Round";
+      updateGameStatus();
+      answerInput.focus();
+    }
+
+    function buildHint(answer) {
+      if (answer.length <= 2) {
+        return `Hint: ${answer[0]}...`;
+      }
+      return `Hint: starts with "${answer[0]}" and ends with "${answer[answer.length - 1]}".`;
+    }
+
+    function getAnswerPlaceholder(formatText) {
+      const match = formatText.match(/example style:\s*([^)]+)\)/i);
+      if (match && match[1]) return match[1].trim();
+      return "Type your answer";
+    }
+
+    function resetGameView() {
+      clearTimer();
+      clearFeedbackPause();
+      hideContinueButton();
+      hideOverrideButton();
+      continueAction = null;
+      teamForm.classList.remove("hidden");
+      triviaPanel.classList.add("hidden");
+      feedback.textContent = "";
+      hintText.textContent = "";
+      answerInput.placeholder = "Type your answer";
+      bonusPlayerImage.classList.add("hidden");
+      bonusPlayerImage.src = "";
+      hintBtn.classList.remove("hidden");
+      strikes = 0;
+      hintsLeft = MAX_HINTS;
+      bonusQuestionActive = false;
+    }
+
+    function beginTriviaRound() {
+      showView("game-view");
+      teamForm.classList.add("hidden");
+      triviaPanel.classList.remove("hidden");
+      feedback.textContent = "Game started. Good luck!";
+      hintText.textContent = "";
+      showQuestion();
+    }
+
+    function showView(viewId) {
+      views.forEach((view) => view.classList.remove("active"));
+      const target = document.getElementById(viewId);
+      if (target) target.classList.add("active");
+
+      if (viewId === "scoreboard-view") renderScores();
+      if (viewId === "game-view") resetGameView();
+    }
+
+    document.querySelectorAll("[data-target]").forEach((element) => {
+      element.addEventListener("click", () => {
+        const target = element.getAttribute("data-target");
+        if (target) showView(target);
+      });
+    });
+
+    teamForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const playerInput = document.getElementById("player-name");
+      const teamInput = document.getElementById("favorite-team");
+      const player = playerInput.value.trim();
+      const team = teamInput.value.trim();
+
+      if (!player || !team) return;
+
+      currentPlayer = player;
+      currentScore = 0;
+      currentQuestionIndex = 0;
+      strikes = 0;
+      hintsLeft = MAX_HINTS;
+      activeQuestions = randomQuestions(QUESTIONS_PER_GAME);
+      selectedTeamKey = normalizeTeamKey(team);
+      bonusQuestionActive = false;
+
+      setTeamTheme(team);
+      instructionsSummary.textContent = `${player}, you selected ${team}. Review the rules below, then start when you are ready.`;
+      showView("instructions-view");
+    });
+
+    startTriviaBtn.addEventListener("click", () => {
+      beginTriviaRound();
+    });
+
+    answerForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const userAnswer = answerInput.value.trim();
+      if (!userAnswer) return;
+
+      if (bonusQuestionActive) {
+        const bonusPlayer = getBonusPlayerForTeam(selectedTeamKey);
+        if (!bonusPlayer) {
+          finishGame(`Round complete! Final score: ${currentScore}/${QUESTIONS_PER_GAME + BONUS_QUESTIONS_PER_GAME}`);
+          return;
+        }
+
+        clearTimer();
+        setAnswerControlsEnabled(false);
+        hintBtn.classList.add("hidden");
+        if (normalize(userAnswer) === normalize(bonusPlayer.name)) {
+          currentScore += 1;
+          finishGame(`Bonus correct! +1 point. Final score: ${currentScore}/${QUESTIONS_PER_GAME + BONUS_QUESTIONS_PER_GAME}`);
+        } else {
+          finishGame(`Bonus missed. Correct answer: ${bonusPlayer.name}. Final score: ${currentScore}/${QUESTIONS_PER_GAME + BONUS_QUESTIONS_PER_GAME}`);
+        }
+        bonusQuestionActive = false;
+        return;
+      }
+
+      const correctAnswer = activeQuestions[currentQuestionIndex].a;
+      if (normalize(userAnswer) === normalize(correctAnswer)) {
+        clearTimer();
+        setAnswerControlsEnabled(false);
+        hideOverrideButton();
+        currentScore += 1;
+        feedback.textContent = "Correct! Great job.";
+        currentQuestionIndex += 1;
+        if (currentQuestionIndex >= activeQuestions.length) {
+          startBonusQuestion();
+          return;
+        }
+        waitForContinue(() => {
+          showQuestion();
+        });
+      } else {
+        clearTimer();
+        setAnswerControlsEnabled(false);
+        showOverrideButton();
+        feedback.textContent = `Incorrect. The correct answer is: ${correctAnswer}`;
+        waitForContinue(() => {
+          hideOverrideButton();
+          strikes += 1;
+          if (strikes >= MAX_STRIKES) {
+            finishGame("Strike three! Game over.");
+            return;
+          }
+          currentQuestionIndex += 1;
+          if (currentQuestionIndex >= activeQuestions.length) {
+            startBonusQuestion();
+            return;
+          }
+          showQuestion();
+        });
+      }
+    });
+
+    overrideBtn.addEventListener("click", () => {
+      if (overrideBtn.disabled) return;
+      hideOverrideButton();
+      currentScore += 1;
+      feedback.textContent = "Override accepted. Marked as correct.";
+      updateGameStatus();
+      waitForContinue(() => {
+        currentQuestionIndex += 1;
+        if (currentQuestionIndex >= activeQuestions.length) {
+          startBonusQuestion();
+          return;
+        }
+        showQuestion();
+      });
+    });
+
+    continueBtn.addEventListener("click", () => {
+      if (!continueAction) return;
+      const action = continueAction;
+      continueAction = null;
+      hideContinueButton();
+      action();
+    });
+
+    hintBtn.addEventListener("click", () => {
+      if (hintsLeft <= 0) {
+        hintText.textContent = "No hints left.";
+        return;
+      }
+      if (!activeQuestions.length || currentQuestionIndex >= activeQuestions.length) return;
+
+      const correctAnswer = activeQuestions[currentQuestionIndex].a;
+      hintsLeft -= 1;
+      hintText.textContent = buildHint(correctAnswer);
+      updateGameStatus();
+    });
+
+    renderScores();
+  </script>
+</body>
+</html>
